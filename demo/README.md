@@ -15,9 +15,13 @@ WorkBuddy 按 `SKILL.md` 与 `references/rules.md` 读正文后自己判断。
 参数与真实能力对齐：`--path`、`--pattern`、`--type`、`--max-depth`、`--limit`、`--sort-by`、`--sort`。
 
 ```bash
+python3 demo/find.py --path samples --pattern "*第三章*" --type documents
 python3 demo/find.py --path samples --pattern "*第3章*" --type documents
 python3 demo/find.py --path samples --pattern "*Ch3*" --type documents
 ```
+
+匹配是**字面 glob**，不做任何归一。中文数字「第三章」和阿拉伯数字「第3章」是两个不同的词，
+glob 不会把它们视为同一个，所以 SKILL.md 要求五种写法分别检索。
 
 返回与 `ug-filesystem find` 同结构的 JSON：
 
@@ -52,10 +56,10 @@ python3 demo/read.py samples/AP统计_TPS_第三章_学案.docx
 ① 用户提问
       「找出 AP 统计第 3 章的当前学案」
       ↓
-② WorkBuddy 按 SKILL.md 第 1 步，用 find 依次跑四种写法
-      第3章 / Ch3 / Chapter 3 / Unit 3，四次调用，全部跑完不提前停
+② WorkBuddy 按 SKILL.md 第 1 步，用 find 依次跑五种写法
+      第三章 / 第3章 / Ch3 / Chapter 3 / Unit 3，五次调用，全部跑完不提前停
       ↓
-③ WorkBuddy 把四次结果按真实路径合并去重，得到完整候选集
+③ WorkBuddy 把五次结果按真实路径合并去重，得到完整候选集
       ↓
 ④ WorkBuddy 按 SKILL.md 第 2 步，用 read 逐份读正文（含页眉）
       ↓
@@ -80,12 +84,9 @@ python3 tools/make-samples.py
 
 ## 已知简化
 
-- **章节写法归一**。样例文件名用的是中文数字（第三章），而 SKILL.md 由章节号 N 生成的是
-  阿拉伯数字写法（第3章），真实 glob 不会把两者当同一个词。`find` 在匹配前把文件名里的
-  中文数字章节归一成阿拉伯数字，这是数据层的适配，不涉及判定。
-  真实 NAS 上这仍然是个风险：如果文件名用中文数字、而检索词只发阿拉伯数字，就会漏检。
 - **`citations` 用行号**，不是页码。真实 `ug-document` 返回页码。
-- **判定不看正文以外的线索**。样例只有 4 份，检索范围小；真实环境的候选量由 `--limit` 控制。
+- **`--type` 只覆盖常见扩展名**，真实能力由服务端判定文件类型。
+- **检索范围小**。样例只有 4 份；真实环境的候选量由 `--limit` 控制。
 
 ## 边界
 

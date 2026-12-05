@@ -26,11 +26,7 @@ import argparse
 import fnmatch
 import json
 import os
-import re
 import sys
-
-CN_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
-             "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 
 DOC_EXT = (".docx", ".doc", ".pdf", ".rtf", ".txt", ".md", ".odt")
 
@@ -41,28 +37,6 @@ TYPE_EXT = {
     "audio": (".mp3", ".wav", ".flac", ".aac", ".m4a"),
     "archive": (".zip", ".rar", ".7z", ".tar", ".gz"),
 }
-
-
-def cn_to_int(s):
-    if s.isdigit():
-        return int(s)
-    if s == "十":
-        return 10
-    if "十" in s:
-        head, _, tail = s.partition("十")
-        return CN_DIGITS.get(head, 1) * 10 + (CN_DIGITS.get(tail, 0) if tail else 0)
-    return CN_DIGITS.get(s)
-
-
-def normalize(text):
-    """把「第三章」归一成「第3章」。
-
-    模拟层的简化：样例文件名用的是中文数字，而 SKILL.md 由章节号 N 生成的是
-    阿拉伯数字写法，真实 glob 不会把两者视为同一个词。这里在匹配前统一归一，
-    属于数据层的适配，不涉及任何判定。
-    """
-    return re.sub(r"第([一二三四五六七八九十]+)章",
-                  lambda m: f"第{cn_to_int(m.group(1))}章", text)
 
 
 def walk(root, max_depth):
@@ -95,7 +69,7 @@ def main():
         print(json.dumps({"error": f"路径不存在或不是目录：{args.path}"}, ensure_ascii=False))
         return 1
 
-    want = normalize(args.pattern).lower()
+    want = args.pattern.lower()
     ext_filter = TYPE_EXT.get(args.type)
 
     items = []
@@ -111,7 +85,7 @@ def main():
             if is_dir or not name.lower().endswith(ext_filter):
                 continue
 
-        if not fnmatch.fnmatch(normalize(name).lower(), want):
+        if not fnmatch.fnmatch(name.lower(), want):
             continue
 
         st = os.stat(full)
