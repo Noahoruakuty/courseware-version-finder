@@ -18,10 +18,10 @@
 ## 仓库结构
 
 ```
-skill/        要提交的 Skill 本体（可安装部分只放这里）
-  SKILL.md    Skill 说明与指令
-  scripts/    辅助脚本（如有）
-  references/ 判定规则等参考资料
+courseware-version-finder/   要提交的 Skill 本体（打包只压这个文件夹）
+  SKILL.md    Skill 指令（必需）
+  README.md   给用户看的说明（建议）
+  references/ 判定规则等补充说明（可选）
 samples/      4 份自制样例文件
 tests/        测试问题与期望结果
 submission/   初赛其他材料：演示视频脚本、原创声明
@@ -30,7 +30,9 @@ docs/         比赛规则笔记、开发记录
 
 ## 安装
 
-（待补：按官方工具的 Skill 安装方式填写）
+把 `courseware-version-finder/` 文件夹放进所用助手的 skills 目录，重新加载即可。
+
+注意：按官方规范，Skill 里不放脚本、可执行文件或未说明的外部下载。
 
 ## 原创声明
 
