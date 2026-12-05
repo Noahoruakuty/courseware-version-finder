@@ -34,17 +34,17 @@ glob 不会把它们视为同一个，所以 SKILL.md 要求五种写法分别�
 ### `demo/read.py` —— 模拟 `ug-document` 的正文供给（文档专家）
 
 ```bash
-python3 demo/read.py samples/AP统计_TPS_第三章_学案.docx
+python3 demo/read.py samples/某份样例.docx
 ```
 
-输出 Word 页眉 + 带行号的正文：
+输出 Word 页眉 + 带行号的正文（下面只是格式示意，不是任何样例的真实内容）：
 
 ```
-文件：samples/AP统计_TPS_第三章_学案.docx
-页眉：2026 秋季学期 ｜ AP 统计（TPS）｜ 第三章 描述关系
-正文：（26 行）
-   1 | 2026 秋季学期　｜　AP 统计（TPS）｜　第三章 描述关系
-   2 | AP 统计（TPS）第三章　描述关系　学案
+文件：samples/某份样例.docx
+页眉：（该文档的页眉文字）
+正文：（N 行）
+   1 | （正文第一行）
+   2 | （正文第二行）
    ...
 ```
 
@@ -77,8 +77,8 @@ python3 demo/read.py samples/AP统计_TPS_第三章_学案.docx
 
 ## 运行前：恢复 mtime
 
-Git 不保存 mtime，克隆下来四份样例的修改时间会全变成检出时间，「答案卷 mtime 最新」
-这个陷阱就失效了。演示前先跑一次：
+Git 不保存 mtime，克隆下来四份样例的修改时间会全变成检出时间，样例预设的时间差
+就没了，演示演不出「只看时间会选错」这件事。演示前先跑一次：
 
 ```bash
 python3 tools/make-samples.py

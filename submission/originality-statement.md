@@ -19,7 +19,7 @@
 | 数据生成脚本 | `tools/make-samples.py` | 原创 |
 | 演示工具 | `demo/find.py`、`demo/read.py` | 原创 |
 | 测试与预期答案 | `tests/expected_check.py`、`tests/cases.md` | 原创 |
-| 文档 | `README.md`、`demo/README.md`、`samples/README.md`、`submission/` 各文件 | 原创 |
+| 文档 | `README.md`、`demo/README.md`、`tests/samples-answer-key.md`、`submission/` 各文件 | 原创 |
 
 ## 二、数据来源声明
 
