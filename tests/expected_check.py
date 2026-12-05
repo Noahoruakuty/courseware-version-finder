@@ -19,11 +19,8 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
-import zipfile
 from datetime import date
-from xml.sax.saxutils import unescape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -36,28 +33,24 @@ VERDICTS = ("当前学案", "旧稿", "答案卷", "其他章节")
 
 
 # --------------------------------------------------------------- 抽取
+# 直接复用 demo/read.py 的解析器，避免两套实现走偏；纯标准库，跨平台可用。
 
-def read_header(path):
-    try:
-        with zipfile.ZipFile(path) as z:
-            texts = []
-            for n in sorted(x for x in z.namelist() if re.match(r"word/header\d*\.xml$", x)):
-                xml = z.read(n).decode("utf-8", "ignore")
-                for para in re.findall(r"<w:p[ >].*?</w:p>", xml, re.S):
-                    line = unescape("".join(re.findall(r"<w:t[^>]*>(.*?)</w:t>", para, re.S))).strip()
-                    if line:
-                        texts.append(line)
-            return " ｜ ".join(texts)
-    except Exception:
-        return ""
+def _load_reader():
+    import importlib.util
+    path = os.path.join(ROOT, "demo", "read.py")
+    spec = importlib.util.spec_from_file_location("_demo_read", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_reader = _load_reader()
+read_header = _reader.read_header
 
 
 def read_body(path):
-    r = subprocess.run(["textutil", "-convert", "txt", "-stdout", path],
-                       capture_output=True, text=True)
-    if r.returncode != 0:
-        return []
-    return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+    lines = _reader.read_body(path)
+    return [] if lines is None else lines
 
 
 def cn_to_int(s):

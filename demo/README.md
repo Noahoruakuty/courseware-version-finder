@@ -50,6 +50,8 @@ python3 demo/read.py samples/AP统计_TPS_第三章_学案.docx
 
 只给文本，不给结论。行号用于引用原文片段时的出处。
 
+解析用 Python 标准库直接读 docx 包（`zipfile` + `xml.etree.ElementTree`），不依赖任何系统命令或第三方库，macOS / Windows / Linux 行为一致。
+
 ## 演示流程
 
 ```
