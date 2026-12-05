@@ -14,6 +14,9 @@ from xml.sax.saxutils import escape
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(os.path.dirname(HERE), "samples")
 
+# 固定 zip 条目时间，保证内容相同则字节相同（git 里不会每次重生成都显示改动）
+FIXED_ZIP_TIME = (2026, 12, 5, 9, 0, 0)
+
 W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
 
@@ -87,13 +90,21 @@ def document_xml(blocks):
             f'<w:document {W} {R}><w:body>{body}{sect}</w:body></w:document>')
 
 
+def _write(z, name, data):
+    """固定 zip 条目时间戳，保证同一份内容每次生成字节一致，不弄脏 git。"""
+    info = zipfile.ZipInfo(name, date_time=FIXED_ZIP_TIME)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o600 << 16
+    z.writestr(info, data)
+
+
 def build(path, header_text, blocks):
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("[Content_Types].xml", CONTENT_TYPES)
-        z.writestr("_rels/.rels", ROOT_RELS)
-        z.writestr("word/_rels/document.xml.rels", DOC_RELS)
-        z.writestr("word/document.xml", document_xml(blocks))
-        z.writestr("word/header1.xml", header_xml(header_text))
+        _write(z, "[Content_Types].xml", CONTENT_TYPES)
+        _write(z, "_rels/.rels", ROOT_RELS)
+        _write(z, "word/_rels/document.xml.rels", DOC_RELS)
+        _write(z, "word/document.xml", document_xml(blocks))
+        _write(z, "word/header1.xml", header_xml(header_text))
 
 
 # ---------------------------------------------------------------- 样例内容
