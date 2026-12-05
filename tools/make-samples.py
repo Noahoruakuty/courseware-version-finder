@@ -191,7 +191,7 @@ DISTRACTOR = [
 FILES = [
     ("AP统计_TPS_第三章_学案.docx", "2026 秋季学期 ｜ AP 统计（TPS）｜ 第三章 描述关系", CURRENT,
      datetime(2026, 11, 12, 9, 15)),
-    ("AP统计_TPS_第三章_学案_最终版.docx", "2025 秋季学期 ｜ AP 统计（TPS）｜ 第三章 描述关系", OLD_DRAFT,
+    ("AP_Stats_Ch3_学案_最终版.docx", "2025 秋季学期 ｜ AP 统计（TPS）｜ 第三章 描述关系", OLD_DRAFT,
      datetime(2025, 9, 20, 10, 0)),
     ("AP统计_TPS_第三章_学案（含答案）.docx", "2026 秋季学期 ｜ AP 统计（TPS）｜ 第三章 ｜ 教师用 · 含解答", ANSWER_KEY,
      datetime(2026, 12, 4, 21, 40)),

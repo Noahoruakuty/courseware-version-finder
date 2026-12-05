@@ -1,40 +1,93 @@
-# 本地能力模拟器（演示用）
+# demo —— 只模拟 NAS 数据层
 
 **这不是真实 NAS，也没有调用 Uliya 的任何能力。**
 
-它只在本地复刻两个操作的语义，让 `SKILL.md` 里那条编排链路——提问 → 文件专家 → 文档专家 → 判定表——在没有 NAS 的机器上也能真跑一遍：
+`demo/` 里只有两个命令行工具，负责把数据取出来：`find` 检索文件、`read` 读出正文。
+**这里没有任何判定逻辑** —— 哪份是当前学案、哪份是旧稿、哪份是答案卷，全部由
+WorkBuddy 按 `SKILL.md` 与 `references/rules.md` 读正文后自己判断。
 
-| 模拟的操作 | 真实归属 | 本模拟器做什么 |
-|---|---|---|
-| `ug-filesystem` / `find` | 文件专家 | 在 `samples/` 内按文件名检索，返回 path / name / size / mtime，按 mtime 倒序 |
-| `ug-document` / `qa` | 文档专家 | 用 macOS 自带 `textutil` 抽 docx 正文，按 `references/rules.md` 判定并给出原文片段与出处 |
+判定脚本放在 `tests/expected_check.py`，只用来事后核对模型输出对不对，**不出现在演示里**。
 
-## 运行
+## 两个工具
+
+### `demo/find.py` —— 模拟 `ug-filesystem` / `find`（文件专家）
+
+参数与真实能力对齐：`--path`、`--pattern`、`--type`、`--max-depth`、`--limit`、`--sort-by`、`--sort`。
 
 ```bash
-python3 demo/simulator.py                # 默认：AP 统计，第 3 章
-python3 demo/simulator.py "AP 统计" 3    # 指定课程名与章节号
+python3 demo/find.py --path samples --pattern "*第3章*" --type documents
+python3 demo/find.py --path samples --pattern "*Ch3*" --type documents
 ```
 
-启动时会先执行 `tools/make-samples.py`。原因是 **Git 不保存 mtime**，克隆下来四份样例的修改时间会全变成检出时间，「答案卷 mtime 最新」这个陷阱就失效了。这一步自动完成，不用手动跑。
+返回与 `ug-filesystem find` 同结构的 JSON：
 
-## 输出分六段
+```json
+{"items": [{"path": "...", "name": "...", "type": "file", "size": 3538,
+            "btime": 1762900500000, "ctime": 1762900500000, "mtime": 1762900500000}],
+ "total": 1, "truncated": false}
+```
 
-0. 恢复样例 mtime，并打印四份文件的时间分布（答案卷最新）
-1. 用户提问，解析出课程名、章节号 N、当前学期（按今天日期推算）
-2. `delegate --target file-agent`：四种写法全部检索 → 合并去重 → 返回候选集
-3. `delegate --target document-agent`：instruction 里填入第 2 步返回的真实路径
-4. 判定表
-5. 每份的原文片段与出处
-6. 最终输出：当前学案 + 其余候选的排除理由
+### `demo/read.py` —— 模拟 `ug-document` 的正文供给（文档专家）
+
+```bash
+python3 demo/read.py samples/AP统计_TPS_第三章_学案.docx
+```
+
+输出 Word 页眉 + 带行号的正文：
+
+```
+文件：samples/AP统计_TPS_第三章_学案.docx
+页眉：2026 秋季学期 ｜ AP 统计（TPS）｜ 第三章 描述关系
+正文：（26 行）
+   1 | 2026 秋季学期　｜　AP 统计（TPS）｜　第三章 描述关系
+   2 | AP 统计（TPS）第三章　描述关系　学案
+   ...
+```
+
+只给文本，不给结论。行号用于引用原文片段时的出处。
+
+## 演示流程
+
+```
+① 用户提问
+      「找出 AP 统计第 3 章的当前学案」
+      ↓
+② WorkBuddy 按 SKILL.md 第 1 步，用 find 依次跑四种写法
+      第3章 / Ch3 / Chapter 3 / Unit 3，四次调用，全部跑完不提前停
+      ↓
+③ WorkBuddy 把四次结果按真实路径合并去重，得到完整候选集
+      ↓
+④ WorkBuddy 按 SKILL.md 第 2 步，用 read 逐份读正文（含页眉）
+      ↓
+⑤ WorkBuddy 按 references/rules.md 判定：
+      先定当前学期（按今天日期推算），再看页眉的学期与章节，
+      再看正文是否有完整解答、是否修订版，最后才参考文件名和 mtime
+      ↓
+⑥ WorkBuddy 输出判定表 + 每份的原文片段与出处 + 最终结论
+```
+
+关键点：第 ② 到 ⑥ 步的**判断全部由模型完成**，`demo/` 只提供第 ② 和 ④ 步的数据。
+这样演示出来的不是「脚本按关键词分类」，而是「模型读了正文之后做的判断」。
+
+## 运行前：恢复 mtime
+
+Git 不保存 mtime，克隆下来四份样例的修改时间会全变成检出时间，「答案卷 mtime 最新」
+这个陷阱就失效了。演示前先跑一次：
+
+```bash
+python3 tools/make-samples.py
+```
 
 ## 已知简化
 
-- **只认文件名里的章节写法**。样例文件名是中文「第三章」，所以 `Ch3` / `Chapter 3` / `Unit 3` 三种写法检索结果为 0——这是真实情况（中文命名的文件本来就不会被英文写法命中），不是 bug。匹配前会把「第三章」归一成「第3章」，让阿拉伯数字写法也能命中。
-- **判定规则是确定性实现**，不是模型推理。真实环境由文档专家按 `references/rules.md` 判断；这里用正则复刻同样的判据，方便复现和核对。
-- **`citations` 给的是行号**，不是页码。真实 `ug-document` 返回的是页码。
-- 只支持 `.docx` / `.doc` / `.pdf` 扩展名的检索；正文抽取只对 `textutil` 能读的格式有效。
+- **章节写法归一**。样例文件名用的是中文数字（第三章），而 SKILL.md 由章节号 N 生成的是
+  阿拉伯数字写法（第3章），真实 glob 不会把两者当同一个词。`find` 在匹配前把文件名里的
+  中文数字章节归一成阿拉伯数字，这是数据层的适配，不涉及判定。
+  真实 NAS 上这仍然是个风险：如果文件名用中文数字、而检索词只发阿拉伯数字，就会漏检。
+- **`citations` 用行号**，不是页码。真实 `ug-document` 返回页码。
+- **判定不看正文以外的线索**。样例只有 4 份，检索范围小；真实环境的候选量由 `--limit` 控制。
 
 ## 边界
 
-未连接 NAS、未上传 SkillHub、未验证 Uliya 真机运行。演示视频里如果要提到这一点，请按实际情况说明是本地能力模拟。
+未连接 NAS、未上传 SkillHub、未验证 Uliya 真机运行。演示视频里如提到运行环境，
+请说明这是本地数据层模拟。
