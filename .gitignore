@@ -1,0 +1,19 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 打包产物和大文件（演示视频别直接放仓库）
+dist/
+*.zip
+*.mp4
+*.mov
+
+# 本地密钥
+.env
